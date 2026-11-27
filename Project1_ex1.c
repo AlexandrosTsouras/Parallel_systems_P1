@@ -4,6 +4,10 @@
 #include <time.h>
 #include <stdbool.h>
 #include <math.h>
+#include <float.h>
+// #define DBL_EPSILON 0.01
+#define epsilon 0.01
+#define DBL_ISEQUAL(a,b) (fabs((a)-(b))<=(epsilon)*fmax(fabs(a), fabs(b))) 
 
 long thread_count;
 typedef struct mmp_values { //matrix multiply parallel
@@ -257,10 +261,12 @@ bool equality_check(double* A, double* B, int n) {
     // so multiplying by 100 and defining it as an int makes it simpler than
     // using the fabs/DBL_EPSILON thing
     // https://www.thecodingforums.com/threads/comparing-doubles-for-equality.445700/
+    // https://stackoverflow.com/questions/11747251/comparing-double-values-in-c
     for (int i=0; i<n; i++) {
         for (int j=0; j<n; j++) {
             // printf("A: %.2f| B: %.2f\n", A[i*n+j],B[i*n+j]);
-            if (fabs(A[i*n+j] - B[i*n+j])>=0.01) return false;
+            
+            if (!DBL_ISEQUAL(A[i*n+j], B[i*n+j])) return false;
         }
     }
     return true;
@@ -277,12 +283,12 @@ int main(int argc, char* argv[]) {
     // get arguments
     int n = atoi(argv[1]);
     int power = atoi(argv[2]);
-    thread_count=strtol(argv[2], NULL, 10);
+    thread_count=strtol(argv[3], NULL, 10);
     if (thread_count>n) {
         printf("Give less threads than size\n");
         return 1;
     }
-    printf("n: %d\np: %d\nthreads: %d\n", n, power, thread_count);
+    printf("n: %d\np: %d\nthreads: %ld\n", n, power, thread_count);
     // initialize πινακα n x n
     srand(time(NULL));
     clock_t init_start = clock();
@@ -310,19 +316,27 @@ int main(int argc, char* argv[]) {
 
     
     double* O_serial=malloc(n*n*sizeof(double));
-    clock_t serial_start=clock();
+    // https://stackoverflow.com/questions/14682824/measuring-elapsed-time-in-linux-for-a-c-program
+    // clock_t serial_start=clock();
+    struct timespec serial_start, serial_end;
+    clock_gettime(CLOCK_MONOTONIC, &serial_start);
     serial_exp(A_p, n, power, O_serial);
-    clock_t serial_end=clock();
+    clock_gettime(CLOCK_MONOTONIC, &serial_end);
+    // clock_t serial_end=clock();
     
     double* O_parallel=malloc(n*n*sizeof(double));
-    clock_t parallel_start=clock();
+    // clock_t parallel_start=clock();
+    struct timespec parallel_start, parallel_end;
+    clock_gettime(CLOCK_MONOTONIC, &parallel_start);
     parallel_exp(A_p, n, power, O_parallel);
-    clock_t parallel_end=clock();
+    clock_gettime(CLOCK_MONOTONIC, &parallel_end);
+    // clock_t parallel_end=clock();
 
-    
-    double time_for_serial_power=(double)(serial_end-serial_start)/CLOCKS_PER_SEC;
+    // double result = (stop.tv_sec - start.tv_sec) * 1e6 + (stop.tv_nsec - start.tv_nsec) / 1e3;
+    // for sec (1)*1+(2)/1e9
+    double time_for_serial_power=(double)(serial_end.tv_sec - serial_start.tv_sec)+ (serial_end.tv_nsec - serial_start.tv_nsec) / 1e9;
     printf("Time needed for serial power: %fs\n", time_for_serial_power);
-    double time_for_parallel_power=(double)(parallel_end-parallel_start)/CLOCKS_PER_SEC;
+    double time_for_parallel_power=(double)(parallel_end.tv_sec - parallel_start.tv_sec)+ (parallel_end.tv_nsec - parallel_start.tv_nsec) / 1e9;
     printf("Time needed for parallel power: %fs\n", time_for_parallel_power);
 
     printf("Are A and B the same?... %d\n", equality_check(O_serial,O_parallel, n));

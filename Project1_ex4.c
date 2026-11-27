@@ -81,7 +81,8 @@ void* transfer_mutex_coarse(void* arguments) {
             pthread_mutex_lock(&coarse_mutex);    
             balance_read_sum+=account_balance[account];
             // random action
-            usleep(90);
+            // usleep(90);
+            // sleep(90);
             pthread_mutex_unlock(&coarse_mutex);
         }
     }
@@ -136,7 +137,8 @@ void* transfer_mutex_fine(void* arguments) {
             int account = rand_r(&seed)%n;
             pthread_mutex_lock(&fine_mutex[account]);    
             balance_read_sum+=account_balance[account];
-            usleep(90);
+            // usleep(90);
+            // sleep(90);
             pthread_mutex_unlock(&fine_mutex[account]);
         }
     }    
@@ -180,7 +182,7 @@ void* transfer_rwlock_coarse(void* arguments) {
             int account = rand_r(&seed)%n;
             pthread_rwlock_rdlock(&coarse_rwlock);    
             balance_read_sum+=account_balance[account];
-            usleep(90);
+            // usleep(90);
             pthread_rwlock_unlock(&coarse_rwlock);
         }
     }
@@ -234,7 +236,7 @@ void* transfer_rwlock_fine(void* arguments) {
             int account = rand_r(&seed)%n;
             pthread_rwlock_rdlock(&fine_rwlock[account]);    
             balance_read_sum+=account_balance[account];
-            usleep(90);
+            // usleep(90);
             pthread_rwlock_unlock(&fine_rwlock[account]);
         }
     }
@@ -282,10 +284,10 @@ int main(int argc, char* argv[]) {
         sum_start+=account_balance[i];
     }
 
-    printf("Account balance before changes\n");
-    for (int i=0; i<n; i++) {
-        printf("%d: %d$| ", i, account_balance[i]);
-    }
+    // printf("Account balance before changes\n");
+    // for (int i=0; i<n; i++) {
+    //     printf("%d: %d$| ", i, account_balance[i]);
+    // }
     printf("\n");
     // initliaze the mutexes and rwlocks for fine-grain
     fine_mutex = malloc(n*sizeof(pthread_mutex_t));
@@ -301,7 +303,9 @@ int main(int argc, char* argv[]) {
     // int count_R=0;
     // int count_T=0;
     // int transactions_left;
-    clock_t start=clock();
+    // clock_t start=clock();
+    struct timespec start, end;
+    clock_gettime(CLOCK_MONOTONIC, &start);
     for (long thread=0; thread<thread_count; thread++) {
         // int rem_left_per_thread = remainders_left;
         // int trans_left_per_thread = transfers_left; 
@@ -345,16 +349,21 @@ int main(int argc, char* argv[]) {
         pthread_join(thread_handles[thread], NULL);
         // printf("Count_R: %d| count_T: %d\n", count_R, count_T);
     }
-    clock_t end=clock();
-    double time=(double)(end-start)/CLOCKS_PER_SEC;
+    clock_gettime(CLOCK_MONOTONIC, &end);
+    double time=(double)(end.tv_sec - start.tv_sec)+ (end.tv_nsec - start.tv_nsec) / 1e9;
+    // clock_t end=clock();
+    // double time=(double)(end-start)/CLOCKS_PER_SEC;
     printf("Needed %lfs\n", time);
     // I assume that if I check for correctness every time I will get way slower results than
     // the tru evalue so I'll just check the sum at the start and end(?)
 
-    printf("Account balance after changes\n");
+    printf("Account balance after changes\n");printf("Account balance before changes\n");
+    // for (int i=0; i<n; i++) {
+    //     printf("%d: %d$| ", i, account_balance[i]);
+    // }
     int sum_end=0;
     for (int i=0; i<n; i++) {
-        printf("%d: %d$| ", i, account_balance[i]);
+        // printf("%d: %d$| ", i, account_balance[i]);
         sum_end+=account_balance[i];
     }
     printf("\n");

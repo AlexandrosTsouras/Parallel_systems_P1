@@ -141,7 +141,8 @@ int main(int argc, char* argv[]) {
     // }
     // printf("\n");
     
-    clock_t p_start=clock();
+    struct timespec parallel_start, parallel_end;
+    clock_gettime(CLOCK_MONOTONIC, &parallel_start);
     pthread_t* thread_handles = malloc(thread_count*sizeof(pthread_t));
     inputs* input = malloc(thread_count*sizeof(inputs));
     for (long thread=0; thread<thread_count; thread++) {
@@ -159,8 +160,11 @@ int main(int argc, char* argv[]) {
     for (long thread=0; thread<thread_count; thread++) {
         pthread_join(thread_handles[thread], NULL);
     }
-    clock_t p_end = clock();
-    double p_time=(double)(p_end-p_start)/CLOCKS_PER_SEC;
+    clock_gettime(CLOCK_MONOTONIC, &parallel_end);
+    double p_time=(double)(parallel_end.tv_sec - parallel_start.tv_sec)+ (parallel_end.tv_nsec - parallel_start.tv_nsec) / 1e9;
+
+    // clock_t p_end = clock();
+    // double p_time=(double)(p_end-p_start)/CLOCKS_PER_SEC;
     
     for (int i=0; i<4; i++) {
         printf("A%d zeros: %lld", i, (input[i].stats)->nr_of_elements_equal_to_zero);
@@ -170,13 +174,17 @@ int main(int argc, char* argv[]) {
     }
 
     array_stats* all_stats_serial = malloc(4*sizeof(array_stats));
-    clock_t s_start=clock();
+    // clock_t s_start=clock();
+    struct timespec s_start, s_end;
+    clock_gettime(CLOCK_MONOTONIC, &s_start);
     for (int i=0; i<4; i++) {
         all_stats_serial[i] = (array_stats){0,0,0};
     }
     analyze_serial(A1, A2, A3, A4, array_size, all_stats_serial);
-    clock_t s_end=clock();
-    double s_time=(double)(s_end-s_start)/CLOCKS_PER_SEC;
+    clock_gettime(CLOCK_MONOTONIC, &s_end);
+    double s_time=(double)(s_end.tv_sec - s_start.tv_sec)+ (s_end.tv_nsec - s_start.tv_nsec) / 1e9;
+    // clock_t s_end=clock();
+    // double s_time=(double)(s_end-s_start)/CLOCKS_PER_SEC;
     
     printf("Serial: \n");
     for (int i=0; i<4; i++) {

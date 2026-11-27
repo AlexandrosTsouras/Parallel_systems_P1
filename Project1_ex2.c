@@ -84,10 +84,11 @@ int main(int argc, char* argv[]) {
     printf("thread count: %ld\n", thread_count);
     pthread_t* thread_handles;
     thread_handles = malloc(thread_count*sizeof(pthread_t));
-    inputs* input = malloc(thread_count*sizeof(input));
+    inputs* input = malloc(thread_count*sizeof(inputs));
     
     // mutex /////////////////////////////////////////////////////////
-    clock_t mutex_start=clock();
+    struct timespec mutex_start, mutex_end;
+    clock_gettime(CLOCK_MONOTONIC, &mutex_start);
     for (long thread=0; thread<thread_count; thread++) {
         (input[thread]).rank=thread;
         (input[thread]).n=n;
@@ -97,15 +98,20 @@ int main(int argc, char* argv[]) {
     for (long thread=0; thread<thread_count; thread++) {
         pthread_join(thread_handles[thread], NULL);
     }
-    clock_t mutex_end=clock();
-    double mutex_time=(double)(mutex_end-mutex_start)/CLOCKS_PER_SEC;
+    // clock_t mutex_end=clock();
+    clock_gettime(CLOCK_MONOTONIC, &mutex_end);
+    // double mutex_time=(double)(mutex_end-mutex_start)/CLOCKS_PER_SEC;
+    double mutex_time=(double)(mutex_end.tv_sec - mutex_start.tv_sec)+ (mutex_end.tv_nsec - mutex_start.tv_nsec) / 1e9;
+
     printf("mutex got gl_value=%d\n", gl_value);
     // mutex ///////////////////////////////////////////////////////////
 
     gl_value=0;
 
     // rwlock ///////////////////////////////////////////////////////////
-    clock_t rwlock_start = clock();
+    // clock_t rwlock_start = clock();
+    struct timespec rwlock_start, rwlock_end;
+    clock_gettime(CLOCK_MONOTONIC, &rwlock_start);
     for (long thread=0; thread<thread_count; thread++) {
         (input[thread]).rank=thread;
         (input[thread]).n=n;
@@ -115,8 +121,9 @@ int main(int argc, char* argv[]) {
     for (long thread=0; thread<thread_count; thread++) {
         pthread_join(thread_handles[thread], NULL);
     }
-    clock_t rwlock_end = clock();
-    double rwlock_time=(double)(rwlock_end-rwlock_start)/CLOCKS_PER_SEC;
+    // clock_t rwlock_end = clock();
+    clock_gettime(CLOCK_MONOTONIC, &rwlock_end);
+    double rwlock_time=(double)(rwlock_end.tv_sec - rwlock_start.tv_sec)+ (rwlock_end.tv_nsec - rwlock_start.tv_nsec) / 1e9;
     printf("rdlock got gl_value=%d\n", gl_value);
     // rwlock ///////////////////////////////////////////////////////////
 
@@ -124,7 +131,9 @@ int main(int argc, char* argv[]) {
     gl_value=0;
     
     // atomic ///////////////////////////////////////////////////////////
-    clock_t atomic_start = clock();
+    // clock_t atomic_start = clock();
+    struct timespec atomic_start, atomic_end;
+    clock_gettime(CLOCK_MONOTONIC, &atomic_start);
     for (long thread=0; thread<thread_count; thread++) {
         (input[thread]).rank=thread;
         (input[thread]).n=n;
@@ -134,14 +143,20 @@ int main(int argc, char* argv[]) {
     for (long thread=0; thread<thread_count; thread++) {
         pthread_join(thread_handles[thread], NULL);
     }
-    clock_t atomic_end=clock();
-    double atomic_time=(double)(atomic_end-atomic_start)/CLOCKS_PER_SEC;
+    // clock_t atomic_end=clock();
+    // double atomic_time=(double)(atomic_end-atomic_start)/CLOCKS_PER_SEC;
+    clock_gettime(CLOCK_MONOTONIC, &atomic_end);
+    double atomic_time=(double)(atomic_end.tv_sec - atomic_start.tv_sec)+ (atomic_end.tv_nsec - atomic_start.tv_nsec) / 1e9;
+   
     printf("atomic got gl_value=%d\n", gl_value);
     // atomic ///////////////////////////////////////////////////////////
     printf("Mutex time: %lfs\n", mutex_time);
     printf("RWLOCK time: %lfs\n", rwlock_time);
     printf("Atomic time: %lfs\n", atomic_time);
     
+
+    free(thread_handles);
+
 
     return 0;
 }
